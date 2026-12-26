@@ -1,6 +1,8 @@
-# Placar de mau mau
+# Deu jogo!
 
-- `index.html`: versão individual, usada como artefato no Claude.
+Placar de mau mau, canastra, truco, general e outros jogos.
+
+- `index.html`: versão individual, só de mau mau, usada como artefato no Claude.
 - `site/`: versão coletiva. Site estático, sem etapa de build; basta servir a pasta.
 
 A versão coletiva guarda as mesas no Supabase, no schema `mau_mau`, isolado das
@@ -8,6 +10,10 @@ outras tabelas do projeto (migração `mau_mau_mesas`). O navegador só chama
 `mm_criar`, `mm_ler` e `mm_salvar`. Cada mesa tem dois códigos: um permite anotar
 e o outro só assistir. `mm_salvar` recusa gravações sobre versão antiga, e o site
 refaz a mudança sobre a versão nova.
+
+`site/logic.js` tem as contas de cada jogo e `site/app.js`, as telas. A partida guarda
+só os acontecimentos, e o placar é recalculado a partir deles. Partida sem o campo
+`game` é das antigas, de mau mau.
 
 Limites: 1000 mesas no total, 100 novas por dia, 400 KB por mesa.
 
