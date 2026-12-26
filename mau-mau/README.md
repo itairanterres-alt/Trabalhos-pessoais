@@ -1,6 +1,6 @@
 # Deu jogo!
 
-Placar de mau mau, canastra, truco, general e outros jogos.
+Placar de mau mau, canastra, truco, general, rummikub e outros jogos.
 
 - `index.html`: versão individual, só de mau mau, usada como artefato no Claude.
 - `site/`: versão coletiva. Site estático, sem etapa de build; basta servir a pasta.

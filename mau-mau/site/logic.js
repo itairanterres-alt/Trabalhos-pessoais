@@ -4,8 +4,13 @@ const GAMES={
   canastra:{nome:'Canastra',r:['rodada','rodadas'],w:['batida','batidas'],nw:'Ainda não bateu',cfg:{limit:3000,late:'zero',sym:'copas',size:2,alto:true,v:{limpa:200,suja:100,batida:100,morto:-100}}},
   truco:{nome:'Truco',r:['mão','mãos'],w:['mão ganha','mãos ganhas'],nw:'Nenhuma mão ganha',cfg:{limit:12,late:'zero',sym:'paus',size:2,alto:true,tipo:'paulista'}},
   general:{nome:'General',r:['volta','voltas'],w:['general','generais'],nw:'Nenhum general',cfg:{limit:0,late:'zero',sym:'estrela',size:1,alto:true,boca:'vence',duplo:'nao'}},
+  rummikub:{nome:'Rummikub',r:['rodada','rodadas'],w:['rodada ganha','rodadas ganhas'],nw:'Nenhuma rodada ganha',cfg:{limit:0,late:'zero',sym:'estrela',size:1,alto:true}},
   outro:{nome:'Outro jogo',r:['rodada','rodadas'],w:['rodada ganha','rodadas ganhas'],nw:'Nenhuma rodada ganha',cfg:{limit:0,late:'zero',sym:'estrela',size:1,alto:true,nome:''}}};
 const TRUCO={paulista:{nome:'Paulista',passos:[1,3,6,9,12],alvo:12,especial:11},mineiro:{nome:'Mineiro',passos:[2,4,8,10,12],alvo:12,especial:10},gaucho:{nome:'Gaúcho',passos:[1,2,3,4,5,6],alvo:24}};
+// Rummikub. s: soma das pedras que sobraram com cada um; win: quem bateu, ou vazio se as pedras acabaram.
+// Quem bate ganha a soma dos outros. Sem batida, ganha quem tem menos, e só conta a diferença; no empate ninguém ganha.
+function rummi(s,win){const L=Object.keys(s),fim=!win;let m=0;if(fim){m=Math.min(...L.map(i=>s[i]));const t=L.filter(i=>s[i]===m);win=t.length===1?t[0]:''}
+  const pts={};let g=0;for(const i of L)if(i!==win){pts[i]=m-s[i]||0;g-=pts[i]}if(win)pts[win]=g;return{win,pts,fim}}
 // Casas do general: [chave, nome, valor]. De 1 a 6 vale a soma dos dados daquele número.
 const casas=cfg=>[['1','Ás'],['2','Duque'],['3','Terno'],['4','Quadra (4)'],['5','Quina'],['6','Sena'],['seq','Sequência',20],['full','Full',30],['quadra','Quadra',40],['gen','General',50],...(cfg.duplo==='sim'?[['gen2','2º general',100]]:[])];
 // Valores possíveis de uma casa: [pontos, texto, é de primeira]
@@ -70,4 +75,4 @@ const gente=(g,i)=>g.team?.[i]?.length?g.team[i]:[g.names[i]];
 // por: 'pessoa' ou 'time'
 function overall(games,por='pessoa'){const M={};for(const g of games){const r=replay(g);if(!r.rounds.length)continue;for(const i of r.order){const L=por==='time'?[[gente(g,i).map(key).sort().join('+'),g.names[i]]]:gente(g,i).map(n=>[key(n),n]);for(const[k,name]of L){const m=M[k]??={name,games:0,wins:0,bat:0,booms:0,played:0},p=r.P[i];m.bat+=p.wins;m.booms+=p.booms;m.played+=p.played;if(r.over){m.games++;if(r.winners.includes(i))m.wins++}}}}return Object.values(M).sort((a,b)=>b.wins-a.wins||b.bat-a.bat)}
 function parseCola(t){const cards=[],notes=[];for(let l of t.split('\n')){l=l.trim();if(!l)continue;const m=l.match(/^(\S{1,3})\s*[-–—:]\s*(.+)$/);m?cards.push([m[1].toUpperCase(),m[2]]):notes.push(l)}return{cards,notes}}
-function colaMsg(t,nome='mau mau'){const{cards,notes}=parseCola(t);return[`*Cola ${nome==='canastra'?'da':'do'} ${nome}* ♠️♥️♣️♦️`,'',...cards.map(([c,x])=>`*${c}* - ${x}`),...(notes.length?['']:[]),...notes.map(n=>'⚠️ '+n)].join('\n')}
+function colaMsg(t,nome='mau mau'){const{cards,notes}=parseCola(t);return[`*Cola ${nome==='canastra'?'da':'do'} ${nome}* ${nome==='general'?'🎲':nome==='rummikub'?'🔢':'♠️♥️♣️♦️'}`,'',...cards.map(([c,x])=>`*${c}* - ${x}`),...(notes.length?['']:[]),...notes.map(n=>'⚠️ '+n)].join('\n')}
