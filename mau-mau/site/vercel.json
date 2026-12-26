@@ -1,21 +1,34 @@
 {
- "headers": [
-  {
-   "source": "/(.*)",
-   "headers": [
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
     {
-     "key": "X-Frame-Options",
-     "value": "DENY"
+      "source": "/mau-mau/site",
+      "destination": "/",
+      "permanent": false
     },
     {
-     "key": "X-Content-Type-Options",
-     "value": "nosniff"
-    },
-    {
-     "key": "Referrer-Policy",
-     "value": "no-referrer"
+      "source": "/mau-mau/site/:path*",
+      "destination": "/:path*",
+      "permanent": false
     }
-   ]
-  }
- ]
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    }
+  ]
 }
