@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src https://sfxkylhhzezbtrdwjwel.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Placar de mau mau</title>
+<meta name="description" content="Placar de mau mau para a mesa toda anotar e acompanhar junto.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#b5142c">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-512.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Zilla+Slab:wght@600;700&display=swap"><link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="w top"><h1>Mau mau</h1><button data-a="cola">Cola</button><button id="gb" data-a="games" hidden>Partidas</button></div><div class="w" id="bar" hidden><button id="code" data-a="share"></button><button data-a="leave">Sair</button></div><div id="hero"></div></header>
+<nav id="nav" hidden><div class="w" role="tablist"><button role="tab" data-a="tab" data-v="placar">Placar</button><button role="tab" data-a="tab" data-v="rodadas">Rodadas</button><button role="tab" data-a="tab" data-v="stats">Estatísticas</button></div></nav>
+<main id="main"></main>
+<dialog id="dlg" aria-labelledby="dt"><div class="dh"><h2 id="dt"></h2><button data-a="close">Fechar</button></div><div class="db" id="body"></div></dialog>
+<dialog id="boom" data-a="unboom"><div><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#b5142c" d="M50 0 60 17 76 5 78 25 97 22 88 40 100 52 84 61 93 80 73 79 70 98 54 86 40 100 33 82 13 90 18 70 0 62 14 49 2 31 22 29 21 8 39 18Z"/><path fill="#ffc93c" d="M50 12 58 26 70 17 72 33 86 32 79 44 89 53 76 60 82 73 68 72 65 86 54 77 42 88 37 75 22 80 26 66 12 60 24 50 14 37 29 36 29 20 42 27Z"/></svg><h2 id="bh"></h2><p id="bp"></p></div></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Este placar precisa de JavaScript.</noscript>
+<script src="qrcode.js"></script><script src="logic.js"></script><script src="app.js"></script></body></html>

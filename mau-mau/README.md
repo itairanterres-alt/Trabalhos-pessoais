@@ -1,0 +1,14 @@
+# Placar de mau mau
+
+- `index.html`: versão individual, usada como artefato no Claude.
+- `site/`: versão coletiva. Site estático, sem etapa de build; basta servir a pasta.
+
+A versão coletiva guarda as mesas no Supabase, no schema `mau_mau`, isolado das
+outras tabelas do projeto (migração `mau_mau_mesas`). O navegador só chama
+`mm_criar`, `mm_ler` e `mm_salvar`. Cada mesa tem dois códigos: um permite anotar
+e o outro só assistir. `mm_salvar` recusa gravações sobre versão antiga, e o site
+refaz a mudança sobre a versão nova.
+
+Limites: 1000 mesas no total, 100 novas por dia, 400 KB por mesa.
+
+`site/qrcode.js` é o qrcode-generator 1.4.4, de Kazuhiko Arase (licença MIT).
