@@ -7,8 +7,8 @@
       "permanent": false
     },
     {
-      "source": "/mau-mau/site/:path*",
-      "destination": "/:path*",
+      "source": "/mau-mau/site/(.*)",
+      "destination": "/$1",
       "permanent": false
     }
   ],
