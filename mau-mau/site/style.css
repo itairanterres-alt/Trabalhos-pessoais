@@ -55,3 +55,4 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,5
 .view [data-w]{display:none!important}.busy{cursor:progress}.busy .go{opacity:.6}
 #qr{width:min(100%,280px);margin:auto;display:block;border-radius:12px;border:1px solid var(--line)}.codebig{font-size:40px;font-weight:700;text-align:center}
 [aria-pressed=true]{background:var(--ink);color:var(--bg)}.dock .go+.go,.dock button+.go{margin-top:8px}.dock [data-a=cancelnew]{width:100%}
+.inst button{width:100%}.steps{margin:0;padding-left:24px;display:grid;gap:12px;font-size:17px}
