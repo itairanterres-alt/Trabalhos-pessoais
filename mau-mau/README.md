@@ -16,7 +16,8 @@ só os acontecimentos, e o placar é recalculado a partir deles. Partida sem o c
 `game` é das antigas, de mau mau.
 
 Temporada: é uma linha comum de `mesas` cujo estado tem `fam` (`temps`, com nome e
-datas, e `mesas`, com os códigos ligados). Não guarda resultado nenhum: a função
+datas, e `mesas`, com os códigos ligados, e `gente`, a lista de
+quem joga; `antes` guarda as grafias antigas de cada nome). Não guarda resultado nenhum: a função
 `temporada` em `logic.js` recalcula tudo a partir das partidas das mesas ligadas.
 
 Limites: 1000 mesas no total, 100 novas por dia, 400 KB por mesa.

@@ -81,13 +81,19 @@ const gente=(g,i)=>g.team?.[i]?.length?g.team[i]:[g.names[i]];
 function overall(games,por='pessoa'){const M={};for(const g of games){const r=replay(g);if(!r.rounds.length)continue;for(const i of r.order){const L=por==='time'?[[gente(g,i).map(key).sort().join('+'),g.names[i]]]:gente(g,i).map(n=>[key(n),n]);for(const[k,name]of L){const m=M[k]??={name,games:0,wins:0,bat:0,booms:0,played:0},p=r.P[i];m.bat+=p.wins;m.booms+=p.booms;m.played+=p.played;if(r.over){m.games++;if(r.winners.includes(i))m.wins++}}}}return Object.values(M).sort((a,b)=>b.wins-a.wins||b.bat-a.bat)}
 function parseCola(t){const cards=[],notes=[];for(let l of t.split('\n')){l=l.trim();if(!l)continue;const m=l.match(/^(\S{1,3})\s*[-–—:]\s*(.+)$/);m?cards.push([m[1].toUpperCase(),m[2]]):notes.push(l)}return{cards,notes}}
 function colaMsg(t,nome='mau mau'){const{cards,notes}=parseCola(t);return[`*Cola ${['canastra','cacheta'].includes(nome)?'da':'do'} ${nome}* ${nome==='general'?'🎲':nome==='rummikub'?'🔢':'♠️♥️♣️♦️'}`,'',...cards.map(([c,x])=>`*${c}* - ${x}`),...(notes.length?['']:[]),...notes.map(n=>'⚠️ '+n)].join('\n')}
+// Só ignora maiúsculas. Acento conta: Vovó e Vovô são pessoas diferentes.
+const chave=s=>s.trim().toLocaleLowerCase('pt-BR').normalize('NFC');
+// Troca os nomes da partida pelos da lista da temporada, sem mexer no que está guardado. "antes" são as grafias antigas.
+const mapa=L=>Object.fromEntries(L.flatMap(p=>[...p.antes,p.nome].map(n=>[chave(n),p.nome])));
+function comNomes(g,M){const nm=n=>M[chave(n)]||n,team=g.team&&Object.fromEntries(Object.entries(g.team).map(([i,v])=>[i,v.map(nm)]));
+  return{...g,...(team?{team}:{}),names:Object.fromEntries(Object.entries(g.names).map(([i,n])=>[i,team?.[i]?.length?team[i].length<2?team[i][0]:team[i].slice(0,-1).join(', ')+' e '+team[i].at(-1):nm(n)]))}}
 // Temporada: junta partidas de várias mesas e tira tudo dos próprios jogos. Nada aqui é anotado à mão.
 const semNome=n=>/^(nós|eles|time \d+)$/i.test(n.trim()); // duplas deixadas em branco
 const BATE=['maumau','canastra','rummikub','cacheta']; // jogos em que alguém bate
 const noJogo=g=>jogo(g)==='outro'?'em '+nomeJogo(g):(['canastra','cacheta'].includes(jogo(g))?'na ':'no ')+nomeJogo(g).toLowerCase();
 const nomeJogo=g=>jogo(g)==='outro'?(g.cfg.nome||'Outro jogo'):GAMES[jogo(g)].nome;
 function temporada(games){
-  const key=s=>s.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,''); // José e Jose são a mesma pessoa
+  const key=chave;
   const P={},J={},H={},rod=[],fim=[];let andamento=0,semNomes=0;
   const boa=(a,b)=>/^\p{Ll}/u.test(a)&&/^\p{Lu}/u.test(b)?b:a,pes=n=>{const p=P[key(n)]??={k:key(n),name:n,wins:0,games:0,bat:0,rod:0};p.name=boa(p.name,n);return p},gt=(g,i)=>gente(g,i).filter(n=>!semNome(n));
   for(const g of games){const r=replay(g);if(!r.rounds.length)continue;
