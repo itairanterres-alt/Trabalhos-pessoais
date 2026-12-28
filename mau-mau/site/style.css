@@ -66,3 +66,5 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,5
 .cart th,.cart td{text-align:center;padding:4px}.cart td:first-child,.cart th:first-child{padding-right:10px;text-align:left}.cart button{width:100%;min-width:62px;min-height:44px;padding:4px;font-size:18px;font-weight:700}.cart th button{font-size:15px;border:0;background:none}.cart .vazia{border-style:dashed}.cart .risco{color:var(--mute)}.cart sup{font-size:11px;color:var(--suit)}.cart tfoot .num{font-size:28px}
 .opc{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.opc button{flex-direction:column;gap:2px;min-height:76px;font-weight:400}.opc b{font-size:28px}
 html{scroll-padding-bottom:130px}
+.jg{border-bottom:1px solid var(--line)}.jg summary{min-height:48px;padding:10px 0;cursor:pointer;overflow-wrap:anywhere}.jg summary span{color:var(--mute);margin-left:8px}
+.pl.part button{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}.pl.part .mute{overflow-wrap:anywhere}.retro{display:grid;gap:10px}.retro h3{margin-top:8px}.retro p{overflow-wrap:anywhere}

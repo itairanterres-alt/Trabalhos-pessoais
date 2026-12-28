@@ -81,3 +81,38 @@ const gente=(g,i)=>g.team?.[i]?.length?g.team[i]:[g.names[i]];
 function overall(games,por='pessoa'){const M={};for(const g of games){const r=replay(g);if(!r.rounds.length)continue;for(const i of r.order){const L=por==='time'?[[gente(g,i).map(key).sort().join('+'),g.names[i]]]:gente(g,i).map(n=>[key(n),n]);for(const[k,name]of L){const m=M[k]??={name,games:0,wins:0,bat:0,booms:0,played:0},p=r.P[i];m.bat+=p.wins;m.booms+=p.booms;m.played+=p.played;if(r.over){m.games++;if(r.winners.includes(i))m.wins++}}}}return Object.values(M).sort((a,b)=>b.wins-a.wins||b.bat-a.bat)}
 function parseCola(t){const cards=[],notes=[];for(let l of t.split('\n')){l=l.trim();if(!l)continue;const m=l.match(/^(\S{1,3})\s*[-–—:]\s*(.+)$/);m?cards.push([m[1].toUpperCase(),m[2]]):notes.push(l)}return{cards,notes}}
 function colaMsg(t,nome='mau mau'){const{cards,notes}=parseCola(t);return[`*Cola ${['canastra','cacheta'].includes(nome)?'da':'do'} ${nome}* ${nome==='general'?'🎲':nome==='rummikub'?'🔢':'♠️♥️♣️♦️'}`,'',...cards.map(([c,x])=>`*${c}* - ${x}`),...(notes.length?['']:[]),...notes.map(n=>'⚠️ '+n)].join('\n')}
+// Temporada: junta partidas de várias mesas e tira tudo dos próprios jogos. Nada aqui é anotado à mão.
+const semNome=n=>/^(nós|eles|time \d+)$/i.test(n.trim()); // duplas deixadas em branco
+const BATE=['maumau','canastra','rummikub','cacheta']; // jogos em que alguém bate
+const noJogo=g=>jogo(g)==='outro'?'em '+nomeJogo(g):(['canastra','cacheta'].includes(jogo(g))?'na ':'no ')+nomeJogo(g).toLowerCase();
+const nomeJogo=g=>jogo(g)==='outro'?(g.cfg.nome||'Outro jogo'):GAMES[jogo(g)].nome;
+function temporada(games){
+  const key=s=>s.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,''); // José e Jose são a mesma pessoa
+  const P={},J={},H={},rod=[],fim=[];let andamento=0,semNomes=0;
+  const boa=(a,b)=>/^\p{Ll}/u.test(a)&&/^\p{Lu}/u.test(b)?b:a,pes=n=>{const p=P[key(n)]??={k:key(n),name:n,wins:0,games:0,bat:0,rod:0};p.name=boa(p.name,n);return p},gt=(g,i)=>gente(g,i).filter(n=>!semNome(n));
+  for(const g of games){const r=replay(g);if(!r.rounds.length)continue;
+    if(BATE.includes(jogo(g)))for(const o of r.rounds){const e=g.events[o.idx];rod.push({t:e.at||g.created+o.idx,win:e.fim?[]:o.win?gt(g,o.win):[],who:o.who.flatMap(i=>gt(g,i))})}
+    if(!r.over||!r.winners.length){if(!r.over)andamento++;continue}
+    fim.push({g,r,t:Math.max(g.created,...g.events.map(e=>e.at||0))})}
+  rod.sort((a,b)=>a.t-b.t);fim.sort((a,b)=>a.t-b.t);
+  // Maior sequência e maior seca de cada pessoa, na ordem em que as coisas aconteceram
+  const corre=(L,ok)=>{const m={};for(const x of L)for(const n of x.who){const q=m[key(n)]??={s:0,d:0,S:0,D:0};pes(n);if(ok(x,n)){q.S=Math.max(q.S,++q.s);q.d=0}else{q.D=Math.max(q.D,++q.d);q.s=0}}return f=>{const v=Math.max(0,...Object.values(m).map(q=>q[f]));return v?{v,w:Object.keys(m).filter(k=>m[k][f]===v).map(k=>P[k].name)}:null}};
+  const tem=(L,n)=>L.some(x=>key(x)===key(n));
+  for(const x of rod)for(const n of x.who){const p=pes(n);p.rod++;if(tem(x.win,n))p.bat++}
+  const bat=corre(rod,(x,n)=>tem(x.win,n));
+  const part=fim.map(({g,r,t})=>({g,r,t,win:r.winners.flatMap(i=>gt(g,i)),who:r.order.flatMap(i=>gt(g,i))})),vit=corre(part,(x,n)=>tem(x.win,n));
+  let virada=null,apertada=null;
+  for(const x of part){const{g,r}=x,nj=nomeJogo(g),j=J[key(nj)]??={nome:nj,n:0,p:{}};j.n++;if(!x.who.length||x.who.length<r.order.length)semNomes++;
+    for(const n of x.who){const p=pes(n),q=j.p[key(n)]??={k:key(n),name:n,wins:0,games:0},w=tem(x.win,n);p.games++;q.games++;if(w){p.wins++;q.wins++}}
+    const L=r.order.filter(i=>!r.winners.includes(i));
+    for(const a of r.winners)for(const b of L)for(const m of gt(g,a))for(const n of gt(g,b)){(H[key(m)]??={})[key(n)]=(H[key(m)][key(n)]||0)+1}
+    if(r.winners.length!==1||!L.length)continue;
+    const w=r.winners[0],al=r.cfg.alto,esc=r.cfg.limit||(jogo(g)==='cacheta'?g.cfg.ini:0)||Math.max(1,...r.rounds.flatMap(o=>Object.values(o.after).map(Math.abs)));
+    // Virada: o maior atraso de quem acabou ganhando. Compara pela proporção, porque 100 pontos na canastra não são 100 no truco.
+    for(const o of r.rounds.slice(0,-1)){const V=o.who.filter(i=>i!==w).map(i=>o.after[i]);if(o.after[w]==null||!V.length)continue;const d=al?Math.max(...V)-o.after[w]:o.after[w]-Math.min(...V);if(d>0&&(!virada||d/esc>virada.q))virada={q:d/esc,d,g,w}}
+    const V=L.filter(i=>r.P[i].why!=='saiu').map(i=>r.P[i].pts);if(V.length&&!r.boca){const d=al?r.P[w].pts-Math.max(...V):Math.min(...V)-r.P[w].pts;if(d>=0&&(!apertada||d/esc<apertada.q))apertada={q:d/esc,d,g,w}}}
+  const F=[];for(const a in H)for(const b in H[a])if(H[a][b]>1&&!H[b]?.[a])F.push({de:P[a].name,quem:P[b].name,n:H[a][b]});
+  const mf=Math.max(0,...F.map(f=>f.n)),ord=(a,b)=>b.wins-a.wins||a.games-b.games||a.name.localeCompare(b.name);
+  return{n:part.length,andamento,semNomes,part,pessoas:Object.values(P).sort(ord),jogos:Object.values(J).map(j=>({...j,p:Object.values(j.p).map(q=>({...q,name:P[q.k].name})).sort(ord)})).sort((a,b)=>b.n-a.n),
+    seqBat:bat('S'),secaBat:bat('D'),seqVit:vit('S'),secaVit:vit('D'),virada,apertada,fregues:F.filter(f=>f.n===mf)};
+}
