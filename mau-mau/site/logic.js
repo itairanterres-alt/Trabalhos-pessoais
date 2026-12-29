@@ -1,6 +1,6 @@
 // Regras de cada jogo. "alto": ganha quem tem mais pontos. "r": como se chama a rodada. "w": como se chama vencê-la.
 const GAMES={
-  maumau:{nome:'Mau mau',r:['rodada','rodadas'],w:['batida','batidas'],nw:'Ainda não bateu',cfg:{limit:100,mode:'reach',out:'leave',late:'last',sym:'espada',size:1,alto:false}},
+  maumau:{nome:'Mau mau',r:['rodada','rodadas'],w:['batida','batidas'],nw:'Ainda não bateu',cfg:{limit:50,mode:'over',out:'leave',late:'last',sym:'espada',size:1,alto:false}},
   canastra:{nome:'Canastra',r:['rodada','rodadas'],w:['batida','batidas'],nw:'Ainda não bateu',cfg:{limit:3000,late:'zero',sym:'copas',size:2,alto:true,v:{limpa:200,suja:100,batida:100,morto:-100}}},
   truco:{nome:'Truco',r:['mão','mãos'],w:['mão ganha','mãos ganhas'],nw:'Nenhuma mão ganha',cfg:{limit:12,late:'zero',sym:'paus',size:2,alto:true,tipo:'paulista'}},
   general:{nome:'General',r:['volta','voltas'],w:['general','generais'],nw:'Nenhum general',cfg:{limit:0,late:'zero',sym:'estrela',size:1,alto:true,boca:'vence',duplo:'nao'}},

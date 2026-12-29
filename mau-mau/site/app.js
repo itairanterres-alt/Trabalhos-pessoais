@@ -77,10 +77,12 @@ const API='https://sfxkylhhzezbtrdwjwel.supabase.co/rest/v1/rpc/',PUB='sb_publis
 // S fica neste aparelho. R é a mesa aberta, igual para todos.
 let S={setup:NOVO(),round:null,cola:COLA0,colas:{},mesas:[]},R=null,view=null,tab='placar',editing=null,busy=false,net=true,quiet=Date.now();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s?.mesas){const u=s.setup;S={...S,...s,setup:u?.cfgs?{...NOVO(),...u}:{...NOVO(),names:u?.names||NOVO().names,cfgs:u?.cfg?{maumau:u.cfg}:{}}}}}catch{}
+// O padrão do mau mau mudou (explode com mais de 50): esquece uma vez a regra lembrada neste aparelho
+if(!S.pad50){S.pad50=1;const{maumau:_,...c}=S.setup.cfgs;S.setup.cfgs=c}
 const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 async function rpc(f,b){const r=await fetch(API+f,{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify(b),signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error(r.status);return r.json()}
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x),txts=o=>Object.fromEntries(Object.entries(obj(o)?o:{}).filter(([k,v])=>COLAS[k]&&typeof v==='string'));
-function cfgOk(c,j='maumau'){const b=GAMES[j].cfg,o={...b,...(obj(c)?c:{})};o.limit=Math.max(0,+o.limit||0);o.size=Math.min(3,Math.max(1,+o.size||1));o.alto=j==='maumau'||j==='caiu'?false:j==='outro'?!!o.alto:j==='rummikub'?o.conta!=='soma':true;if(j==='cacheta')o.ini=Math.min(999,Math.max(1,+o.ini||10));if(b.v){const v={...b.v,...(obj(o.v)?o.v:{})};o.v=Object.fromEntries(Object.keys(b.v).map(k=>[k,+v[k]||0]))}if(j==='truco'&&!Object.hasOwn(TRUCO,o.tipo))o.tipo='paulista';return o}
+function cfgOk(c,j='maumau'){const b=GAMES[j].cfg,o={...b,...(obj(c)?{...(j==='maumau'?{limit:100,mode:'reach'}:{}),...c}:{})};o.limit=Math.max(0,+o.limit||0);o.size=Math.min(3,Math.max(1,+o.size||1));o.alto=j==='maumau'||j==='caiu'?false:j==='outro'?!!o.alto:j==='rummikub'?o.conta!=='soma':true;if(j==='cacheta')o.ini=Math.min(999,Math.max(1,+o.ini||10));if(b.v){const v={...b.v,...(obj(o.v)?o.v:{})};o.v=Object.fromEntries(Object.keys(b.v).map(k=>[k,+v[k]||0]))}if(j==='truco'&&!Object.hasOwn(TRUCO,o.tipo))o.tipo='paulista';return o}
 const cfgDe=j=>cfgOk(S.setup.cfgs[j],j);
 // Mesa especial da família: não tem partidas, só as temporadas e os códigos das mesas que contam.
 const diaOk=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d),codOk=c=>typeof c==='string'&&/^[A-Z0-9]{8}$/.test(c);
