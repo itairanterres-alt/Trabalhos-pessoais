@@ -68,3 +68,5 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,5
 html{scroll-padding-bottom:130px}
 .jg{border-bottom:1px solid var(--line)}.jg summary{min-height:48px;padding:10px 0;cursor:pointer;overflow-wrap:anywhere}.jg summary span{color:var(--mute);margin-left:8px}
 .pl.part button{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}.pl.part .mute{overflow-wrap:anywhere}.retro{display:grid;gap:10px}.retro h3{margin-top:8px}.retro p{overflow-wrap:anywhere}
+
+#pal{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:14px 0;padding-block:16px}.palp div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.palp b{font-variant-numeric:tabular-nums;text-align:right}
