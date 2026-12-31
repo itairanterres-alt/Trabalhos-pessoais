@@ -1,6 +1,6 @@
 # Deu jogo!
 
-Placar de mau mau, canastra, truco, general, rummikub, cacheta, Caiu Perdeu, Flip 7 e outros jogos.
+Placar de mau mau, canastra, truco, general, rummikub, cacheta, Caiu Perdeu, Flip 7, Nem a Pato! e outros jogos.
 
 - `index.html`: versão individual, só de mau mau, usada como artefato no Claude.
 - `site/`: versão coletiva. Site estático, sem etapa de build; basta servir a pasta.

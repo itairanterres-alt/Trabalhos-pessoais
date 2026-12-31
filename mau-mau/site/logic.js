@@ -10,6 +10,8 @@ const GAMES={
   caiu:{nome:'Caiu Perdeu',r:['torre','torres'],w:['queda','quedas'],nw:'Nenhuma queda',u:['queda','quedas'],cfg:{limit:1,late:'zero',sym:'torre',size:1,alto:false}},
   // "win" é quem fez Flip 7 (sete números diferentes) e fechou a rodada.
   flip7:{nome:'Flip 7',r:['rodada','rodadas'],w:['Flip 7','Flip 7'],nw:'Nenhum Flip 7',cfg:{limit:200,late:'zero',sym:'estrela',size:1,alto:true,brutal:'nao'}},
+  // Cada carta levada pesa contra. "rod": quantas rodadas tem a partida. "conta": pelas cartas ou pelos patos desenhados nelas.
+  pato:{nome:'Nem a Pato!',r:['rodada','rodadas'],w:['carta','cartas'],nw:'Nenhuma carta',cfg:{limit:0,rod:10,late:'zero',sym:'pato',size:1,alto:false,conta:'cartas'}},
   outro:{nome:'Outro jogo',r:['rodada','rodadas'],w:['rodada ganha','rodadas ganhas'],nw:'Nenhuma rodada ganha',cfg:{limit:0,late:'zero',sym:'estrela',size:1,alto:true,nome:''}}};
 const TRUCO={paulista:{nome:'Paulista',passos:[1,3,6,9,12],alvo:12,especial:11},mineiro:{nome:'Mineiro',passos:[2,4,8,10,12],alvo:12,especial:10},gaucho:{nome:'Gaúcho',passos:[1,2,3,4,5,6],alvo:24}};
 // Rummikub. s: soma das pedras que sobraram com cada um; win: quem bateu, ou vazio se as pedras acabaram.
@@ -48,7 +50,8 @@ function parsePts(s){s=String(s??'').trim();if(!/^\d{1,4}(\s*\+\s*\d{1,4})*\s*\+
 function parseSoma(s){s=String(s??'').replace(/[−–]/g,'-').replace(/\s/g,'');if(!/^-?\d{1,5}([+-]\d{1,5})*[+-]?$/.test(s))return null;return(s.match(/[+-]?\d+/g)||[]).reduce((a,b)=>a+ +b,0)}
 function replay(g,upto=g.events.length){
   if(jogo(g)==='general')return replayGeneral(g,upto);
-  const mau=jogo(g)==='maumau',cac=jogo(g)==='cacheta',cai=jogo(g)==='caiu';
+  const mau=jogo(g)==='maumau',cac=jogo(g)==='cacheta',cai=jogo(g)==='caiu',pat=jogo(g)==='pato';let erro='',falta=false; // falta: alguma carta sem os patos anotados, então eles não desempatam
+  const pv=p=>cfg.conta==='patos'?Math.max(0,(p.pato||0)-(p.dob||0)):p.cart||0,des=p=>(cfg.conta==='patos'?p.cart:falta?0:p.pato)||0;
   let cfg={...g.cfg};const P={},order=[],rounds=[];let ended=false,lastBoom=[];
   const live=()=>order.filter(i=>P[i].on),worst=()=>{const a=live().map(i=>P[i].pts);return cfg.alto&&a.length?Math.min(...a):last(a)};
   const add=(id,pts)=>{P[id]={id,pts,on:true,why:'',wins:0,played:0,booms:0,streak:0,best:0,dry:0,drought:0,low:null,high:null,sum:0,hands:0,line:[[rounds.length,pts]]};order.push(id)};
@@ -62,14 +65,16 @@ function replay(g,upto=g.events.length){
     else if(e.t==='round'){
       const n=rounds.length+1,who=live(),boom=[];
       let win=e.win;if(jogo(g)==='outro'){const m=Math[cfg.alto?'max':'min'](...who.map(i=>+(e.pts[i]||0))),t=who.filter(i=>+(e.pts[i]||0)===m);win=t.length===1?t[0]:''}
-      for(const i of who){const p=P[i],w=i===win,v=w&&mau?0:+(e.pts[i]||0);p.played++;p.pts+=v;if(cac){p.pts=Math.max(0,p.pts);if(e.correu?.includes(i))p.correu=(p.correu||0)+1;if(!p.pts)boom.push(i)}
+      for(const i of who){const p=P[i],w=i===win;let v=w&&mau?0:+(e.pts[i]||0);p.played++;if(pat){const a=pv(p);if(w){if(!e.patos)falta=true;p.cart=(p.cart||0)+(+e.n||1);p.pato=(p.pato||0)+(+e.patos||0)}p.dob=(p.dob||0)+(+e.dob?.[i]||0);v=pv(p)-a}p.pts+=v;if(cac){p.pts=Math.max(0,p.pts);if(e.correu?.includes(i))p.correu=(p.correu||0)+1;if(!p.pts)boom.push(i)}
         if(w){p.wins++;p.streak++;p.dry=0;p.best=Math.max(p.best,p.streak)}
         else{p.streak=0;p.dry++;p.drought=Math.max(p.drought,p.dry)}
         if((!w||!mau)&&e.pts[i]!=null){p.sum+=v;p.hands++;p.low=p.low==null?v:Math.min(p.low,v);p.high=p.high==null?v:Math.max(p.high,v)}
+        if(pat)p.wins=p.cart||0;
         if(!v)p.zeros=(p.zeros||0)+1;
         p.line.push([n,p.pts]);
         if(cai&&cfg.limit&&p.pts>=cfg.limit)boom.push(i);
         if(mau&&cfg.limit&&(cfg.mode==='over'?p.pts>cfg.limit:p.pts>=cfg.limit))boom.push(i)}
+      if(pat&&who.includes(e.erro))erro=e.erro;
       const safe=last(who.filter(i=>!boom.includes(i)).map(i=>P[i].pts));
       for(const i of boom){const p=P[i];p.booms++;if(cfg.out==='back'){p.pts=safe;p.line.push([n,safe])}else{p.on=false;p.why='boom';p.outAt=n}}
       if(boom.length)lastBoom=boom;
@@ -78,18 +83,21 @@ function replay(g,upto=g.events.length){
   const al=live(),best=a=>Math[cfg.alto?'max':'min'](...a.map(i=>P[i].pts));
   // Jogos com alvo: acaba quando alguém chega lá e há um único melhor. Empate na ponta pede mais uma rodada.
   const alvo=!mau&&!cai&&cfg.limit>0&&al.some(i=>P[i].pts>=cfg.limit)&&al.filter(i=>P[i].pts===best(al)).length===1;
-  const over=ended||alvo||(rounds.length>0&&al.length<=1);
-  const pool=al.length?al:lastBoom,min=pool.length?best(pool):0;
-  const winners=over&&rounds.length?pool.filter(i=>P[i].pts===min):[];
-  const rank=[...al].sort((a,b)=>(cfg.alto?P[b].pts-P[a].pts:P[a].pts-P[b].pts)||P[b].wins-P[a].wins),gone=order.filter(i=>!P[i].on).sort((a,b)=>(P[b].outAt||0)-(P[a].outAt||0));
-  return{cfg,P,order,rounds,over,winners,rank,gone,ended};
+  const over=ended||alvo||(rounds.length>0&&al.length<=1)||(pat&&(!!erro||(cfg.rod>0&&rounds.length>=cfg.rod)));
+  const pool=al.length?al.filter(i=>i!==erro):lastBoom,min=pool.length?best(pool):0;
+  let winners=over&&rounds.length?pool.filter(i=>P[i].pts===min):[],mesa=[];
+  if(pat&&winners.length){const d=Math.min(...winners.map(i=>des(P[i])));winners=winners.filter(i=>des(P[i])===d);
+    // Pato da Mesa: quem mais levou, ou quem errou o "Na mosca!". No empate, decide o outro critério.
+    const m=Math.max(...al.map(i=>P[i].pts)),T=al.filter(i=>P[i].pts===m),e=Math.max(...T.map(i=>des(P[i])));mesa=erro?[erro]:T.filter(i=>des(P[i])===e&&!winners.includes(i))}
+  const rank=[...al].sort((a,b)=>(pat?(a===erro)-(b===erro)||P[a].pts-P[b].pts||des(P[a])-des(P[b]):0)||(cfg.alto?P[b].pts-P[a].pts:P[a].pts-P[b].pts)||P[b].wins-P[a].wins),gone=order.filter(i=>!P[i].on).sort((a,b)=>(P[b].outAt||0)-(P[a].outAt||0));
+  return{cfg,P,order,rounds,over,winners,rank,gone,ended,mesa,erro};
 }
 const key=s=>s.trim().toLocaleLowerCase('pt-BR');
 const gente=(g,i)=>g.team?.[i]?.length?g.team[i]:[g.names[i]];
 // por: 'pessoa' ou 'time'
 function overall(games,por='pessoa'){const M={};for(const g of games){const r=replay(g);if(!r.rounds.length)continue;for(const i of r.order){const L=por==='time'?[[gente(g,i).map(key).sort().join('+'),g.names[i]]]:gente(g,i).map(n=>[key(n),n]);for(const[k,name]of L){const m=M[k]??={name,games:0,wins:0,bat:0,booms:0,played:0},p=r.P[i];m.bat+=p.wins;m.booms+=p.booms;m.played+=p.played;if(r.over){m.games++;if(r.winners.includes(i))m.wins++}}}}return Object.values(M).sort((a,b)=>b.wins-a.wins||b.bat-a.bat)}
 function parseCola(t){const cards=[],notes=[];for(let l of t.split('\n')){l=l.trim();if(!l)continue;const m=l.match(/^(\S{1,3})\s*[-–—:]\s*(.+)$/);m?cards.push([m[1].toUpperCase(),m[2]]):notes.push(l)}return{cards,notes}}
-function colaMsg(t,nome='mau mau'){const{cards,notes}=parseCola(t);return[`*Cola ${['canastra','cacheta'].includes(nome)?'da':'do'} ${nome}* ${nome==='general'?'🎲':nome==='rummikub'?'🔢':nome==='caiu perdeu'?'🧱':nome==='flip 7'?'7️⃣':'♠️♥️♣️♦️'}`,'',...cards.map(([c,x])=>`*${c}* - ${x}`),...(notes.length?['']:[]),...notes.map(n=>'⚠️ '+n)].join('\n')}
+function colaMsg(t,nome='mau mau'){const{cards,notes}=parseCola(t);return[`*Cola ${['canastra','cacheta'].includes(nome)?'da':'do'} ${nome}* ${nome==='general'?'🎲':nome==='rummikub'?'🔢':nome==='caiu perdeu'?'🧱':nome==='flip 7'?'7️⃣':nome==='nem a pato'?'🦆':'♠️♥️♣️♦️'}`,'',...cards.map(([c,x])=>`*${c}* - ${x}`),...(notes.length?['']:[]),...notes.map(n=>'⚠️ '+n)].join('\n')}
 // Só ignora maiúsculas. Acento conta: Vovó e Vovô são pessoas diferentes.
 const chave=s=>s.trim().toLocaleLowerCase('pt-BR').normalize('NFC');
 // Troca os nomes da partida pelos da lista da temporada, sem mexer no que está guardado. "antes" são as grafias antigas.
@@ -103,13 +111,14 @@ const noJogo=g=>jogo(g)==='outro'?'em '+nomeJogo(g):(['canastra','cacheta'].incl
 const nomeJogo=g=>jogo(g)==='outro'?(g.cfg.nome||'Outro jogo'):GAMES[jogo(g)].nome;
 function temporada(games){
   const key=chave;
-  const P={},J={},H={},rod=[],fim=[],Q={},X={};let andamento=0,semNomes=0;
+  const P={},J={},H={},rod=[],fim=[],Q={},X={},Z={};let andamento=0,semNomes=0;
   const boa=(a,b)=>/^\p{Ll}/u.test(a)&&/^\p{Lu}/u.test(b)?b:a,pes=n=>{const p=P[key(n)]??={k:key(n),name:n,wins:0,games:0,bat:0,rod:0};p.name=boa(p.name,n);return p},gt=(g,i)=>gente(g,i).filter(n=>!semNome(n));
   for(const g of games){const r=replay(g);if(!r.rounds.length)continue;
     if(BATE.includes(jogo(g)))for(const o of r.rounds){const e=g.events[o.idx];rod.push({t:e.at||g.created+o.idx,win:e.fim?[]:o.win?gt(g,o.win):[],who:o.who.flatMap(i=>gt(g,i))})}
     if(jogo(g)==='caiu')for(const o of r.rounds)for(const n of o.win?gt(g,o.win):[]){pes(n);Q[key(n)]=(Q[key(n)]||0)+1}
     if(jogo(g)==='flip7')for(const o of r.rounds)for(const n of o.win?gt(g,o.win):[]){pes(n);X[key(n)]=(X[key(n)]||0)+1}
     if(!r.over||!r.winners.length){if(!r.over)andamento++;continue}
+    for(const i of r.mesa||[])for(const n of gt(g,i)){pes(n);Z[key(n)]=(Z[key(n)]||0)+1}
     fim.push({g,r,t:Math.max(g.created,...g.events.map(e=>e.at||0))})}
   rod.sort((a,b)=>a.t-b.t);fim.sort((a,b)=>a.t-b.t);
   // Maior sequência e maior seca de cada pessoa, na ordem em que as coisas aconteceram
@@ -128,9 +137,9 @@ function temporada(games){
     const w=r.winners[0],al=r.cfg.alto,esc=r.cfg.limit||(jogo(g)==='cacheta'?g.cfg.ini:0)||Math.max(1,...r.rounds.flatMap(o=>Object.values(o.after).map(Math.abs)));
     // Virada: o maior atraso de quem acabou ganhando. Compara pela proporção, porque 100 pontos na canastra não são 100 no truco.
     for(const o of r.rounds.slice(0,-1)){const V=o.who.filter(i=>i!==w).map(i=>o.after[i]);if(o.after[w]==null||!V.length)continue;const d=al?Math.max(...V)-o.after[w]:o.after[w]-Math.min(...V);if(d>0&&(!virada||d/esc>virada.q))virada={q:d/esc,d,g,w}}
-    const V=L.filter(i=>r.P[i].why!=='saiu').map(i=>r.P[i].pts);if(V.length&&!r.boca&&jogo(g)!=='caiu'){const d=al?r.P[w].pts-Math.max(...V):Math.min(...V)-r.P[w].pts;if(d>=0&&(!apertada||d/esc<apertada.q))apertada={q:d/esc,d,g,w}}}
+    const V=L.filter(i=>r.P[i].why!=='saiu').map(i=>r.P[i].pts);if(V.length&&!r.boca&&!['caiu','pato'].includes(jogo(g))){const d=al?r.P[w].pts-Math.max(...V):Math.min(...V)-r.P[w].pts;if(d>=0&&(!apertada||d/esc<apertada.q))apertada={q:d/esc,d,g,w}}}
   const F=[];for(const a in H)for(const b in H[a])if(H[a][b]>1&&!H[b]?.[a])F.push({de:P[a].name,quem:P[b].name,n:H[a][b]});
   const mf=Math.max(0,...F.map(f=>f.n)),ord=(a,b)=>b.wins-a.wins||a.games-b.games||a.name.localeCompare(b.name);
   return{n:part.length,andamento,semNomes,part,pessoas:Object.values(P).sort(ord),jogos:Object.values(J).map(j=>({...j,p:Object.values(j.p).map(q=>({...q,name:P[q.k].name})).sort(ord)})).sort((a,b)=>b.n-a.n),
-    seqBat:bat('S'),secaBat:bat('D'),seqVit:vit('S'),secaVit:vit('D'),virada,apertada,quedas:topo(Q),flips:topo(X),fregues:F.filter(f=>f.n===mf)};
+    seqBat:bat('S'),secaBat:bat('D'),seqVit:vit('S'),secaVit:vit('D'),virada,apertada,quedas:topo(Q),flips:topo(X),mesa:topo(Z),fregues:F.filter(f=>f.n===mf)};
 }
