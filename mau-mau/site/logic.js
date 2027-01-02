@@ -3,7 +3,7 @@ const GAMES={
   maumau:{nome:'Mau mau',r:['rodada','rodadas'],w:['batida','batidas'],nw:'Ainda não bateu',cfg:{limit:50,mode:'over',out:'leave',late:'last',sym:'espada',size:1,alto:false}},
   canastra:{nome:'Canastra',r:['rodada','rodadas'],w:['batida','batidas'],nw:'Ainda não bateu',cfg:{limit:3000,late:'zero',sym:'copas',size:2,alto:true,v:{limpa:200,suja:100,batida:100,morto:-100}}},
   truco:{nome:'Truco',r:['mão','mãos'],w:['mão ganha','mãos ganhas'],nw:'Nenhuma mão ganha',cfg:{limit:12,late:'zero',sym:'paus',size:2,alto:true,tipo:'paulista'}},
-  general:{nome:'General',r:['volta','voltas'],w:['general','generais'],nw:'Nenhum general',cfg:{limit:0,late:'zero',sym:'estrela',size:1,alto:true,boca:'vence',duplo:'nao'}},
+  general:{nome:'General',r:['volta','voltas'],w:['general','generais'],nw:'Nenhum general',cfg:{limit:0,late:'zero',sym:'estrela',size:1,alto:true,boca:'vence',duplo:'nao',de:'1'}},
   rummikub:{nome:'Rummikub',r:['rodada','rodadas'],w:['rodada ganha','rodadas ganhas'],nw:'Nenhuma rodada ganha',cfg:{limit:0,late:'zero',sym:'estrela',size:1,alto:true,conta:'premio'}},
   cacheta:{nome:'Cacheta',r:['rodada','rodadas'],w:['batida','batidas'],nw:'Ainda não bateu',cfg:{limit:0,late:'last',sym:'copas',size:1,alto:true,ini:10,v:{corre:1,perde:2,dez:4}}},
   // Aqui o "win" da rodada é quem derrubou: cada torre soma uma queda, e ganha quem fica em pé.
@@ -31,8 +31,8 @@ function flip7(cfg,s,win,tira){const br=cfg.brutal==='sim',pts=Object.fromEntrie
 function parseNum(s){s=String(s??'').replace(/\s/g,'');if(!/^\d{1,3}(\.\d{3})+(,\d+)?$|^\d{1,15}(,\d+)?$/.test(s))return null;return +s.replace(/\./g,'').replace(',','.')}
 // Quem chegou mais perto sem passar. No empate, todos os empatados.
 function perto(resp,palp){const L=Object.keys(palp).filter(i=>palp[i]!=null&&palp[i]<=resp),m=Math.max(...L.map(i=>palp[i]));return L.filter(i=>palp[i]===m)}
-// Casas do general: [chave, nome, valor]. De 1 a 6 vale a soma dos dados daquele número.
-const casas=cfg=>[['1','Ás'],['2','Duque'],['3','Terno'],['4','Quadra (4)'],['5','Quina'],['6','Sena'],['seq','Sequência',20],['full','Full',30],['quadra','Quadra',40],['gen','General',50],...(cfg.duplo==='sim'?[['gen2','2º general',100]]:[])];
+// Casas do general: [chave, nome, valor]. De 1 a 6 vale a soma dos dados daquele número. cfg.de '4': sem as casas 1, 2 e 3.
+const casas=cfg=>[...['1','2','3','4','5','6'].filter(n=>n>=(cfg.de==='4'?'4':'1')).map(n=>[n,n]),['seq','Sequência',20],['full','Full',30],['quadra','Quadra',40],['gen','General',50],...(cfg.duplo==='sim'?[['gen2','2º general',100]]:[])];
 // Valores possíveis de uma casa: [pontos, texto, é de primeira]
 function valores(cfg,c){const k=casas(cfg).find(x=>x[0]===c);if(!k)return[];if(!k[2])return[1,2,3,4,5].map(n=>[n*+c,`${n} ${n>1?'dados':'dado'}`]);if(c==='gen')return[[50,'Normal'],[100,cfg.boca==='vence'?'De primeira, ganha o jogo':'De primeira',true]];if(c==='gen2')return[[100,'Normal']];return[[k[2],'Normal'],[k[2]+5,'De primeira',true]]}
 function replayGeneral(g,upto){
